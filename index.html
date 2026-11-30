@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>農業クイズマスター | AgriQuiz</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans JP & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f3f7f4;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-emerald-700 text-white shadow-md sticky top-0 z-40">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2 cursor-pointer" onclick="showScreen('home')">
+                <div class="bg-white text-emerald-700 p-2 rounded-xl shadow-sm">
+                    <i class="fa-solid fa-seedling text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg sm:text-xl tracking-tight">農業クイズマスター</h1>
+                    <p class="text-xs text-emerald-100 hidden sm:block">楽しく学ぼう！日本の農業と食の知識</p>
+                </div>
+            </div>
+
+            <!-- ユーザー情報・認証ボタンエリア -->
+            <div id="auth-header-area" class="flex items-center space-x-3">
+                <div id="user-profile" class="hidden items-center space-x-2 bg-emerald-800/60 px-3 py-1.5 rounded-full border border-emerald-600">
+                    <img id="user-avatar" src="https://placehold.co/32x32/10b981/ffffff?text=U" alt="User" class="w-6 h-6 rounded-full object-cover">
+                    <span id="user-name" class="text-xs sm:text-sm font-medium max-w-[100px] truncate">ゲスト</span>
+                </div>
+                <button id="login-btn" onclick="handleGoogleLogin()" class="bg-white text-emerald-800 hover:bg-emerald-50 font-semibold text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-xl shadow transition flex items-center space-x-1.5">
+                    <i class="fa-brands fa-google text-rose-500"></i>
+                    <span>ログイン</span>
+                </button>
+                <button id="logout-btn" onclick="handleLogout()" class="hidden bg-emerald-800 hover:bg-emerald-900 text-emerald-100 text-xs sm:text-sm px-3 py-2 rounded-xl transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span class="hidden sm:inline ml-1">ログアウト</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-grow max-w-3xl w-full mx-auto px-4 py-6 sm:py-10">
+
+        <!-- 通知メッセージボックス（alertの代替） -->
+        <div id="toast-message" class="hidden fixed bottom-5 right-5 z-50 max-w-sm bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3 fade-in">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-emerald-400"></i>
+            <p id="toast-text" class="text-sm"></p>
+        </div>
+
+        <!-- 1. ホーム画面 -->
+        <section id="screen-home" class="fade-in space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8 text-center relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 text-emerald-50 opacity-50 pointer-events-none">
+                    <i class="fa-solid fa-wheat-awn text-9xl"></i>
+                </div>
+                <span class="inline-block bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full mb-3">
+                    全10問の4択クイズに挑戦！
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-3">
+                    あなたの農業知識レベルは？
+                </h2>
+                <p class="text-slate-600 text-sm sm:text-base max-w-lg mx-auto mb-6 leading-relaxed">
+                    野菜の育て方、土壌の仕組み、日本の特産品まで幅広いジャンルから出題！Googleアカウントでログインすると、スコアをランキングに記録できます。
+                </p>
+
+                <!-- モード選択・スタートボタン -->
+                <div class="flex flex-col sm:flex-row justify-center items-center gap-3">
+                    <button onclick="startQuiz()" class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 px-8 rounded-xl shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 flex items-center justify-center space-x-2 text-base">
+                        <i class="fa-solid fa-play"></i>
+                        <span>クイズをはじめる</span>
+                    </button>
+                    <button onclick="showScreen('ranking')" class="w-full sm:w-auto bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold py-3.5 px-6 rounded-xl transition flex items-center justify-center space-x-2 text-base">
+                        <i class="fa-solid fa-trophy text-amber-500"></i>
+                        <span>ランキングを見る</span>
+                    </button>
+                    <button onclick="showScreen('mypage')" class="w-full sm:w-auto bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold py-3.5 px-6 rounded-xl transition flex items-center justify-center space-x-2 text-base">
+                        <i class="fa-solid fa-book-open text-sky-600"></i>
+                        <span>マイページ・メモ</span>
+                    </button>
+                </div>
+
+                <!-- ユーザーID表示エリア（デバッグ・識別用） -->
+                <div id="user-status-banner" class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-400 flex flex-col sm:flex-row justify-center items-center gap-2">
+                    <span id="auth-status-text">認証状態を確認中...</span>
+                </div>
+            </div>
+
+            <!-- カテゴリ紹介カード -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-start space-x-3">
+                    <div class="bg-green-100 text-green-600 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-carrot"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800">野菜・果物の豆知識</h3>
+                        <p class="text-xs text-slate-500 mt-1">旬の時期や栄養、原産地に関するクイズ</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-start space-x-3">
+                    <div class="bg-amber-100 text-amber-600 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-tractor"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800">栽培技術・土壌</h3>
+                        <p class="text-xs text-slate-500 mt-1">肥料の三要素や連作障害などの基礎知識</p>
+                    </div>
+                </div>
+                <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-start space-x-3">
+                    <div class="bg-sky-100 text-sky-600 p-2.5 rounded-xl">
+                        <i class="fa-solid fa-earth-asia"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800">日本の農業・特産</h3>
+                        <p class="text-xs text-slate-500 mt-1">都道府県別の生産量ランキングなど</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. クイズプレイ画面 -->
+        <section id="screen-quiz" class="hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-5 sm:p-8">
+                <!-- プログレスバー & スコア -->
+                <div class="flex justify-between items-center mb-2 text-sm font-semibold">
+                    <span class="text-emerald-700" id="question-counter">第 1 問 / 全 10 問</span>
+                    <span class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full" id="current-score-badge">現在のスコア: 0点</span>
+                </div>
+                <div class="w-full bg-slate-100 rounded-full h-2.5 mb-6 overflow-hidden">
+                    <div id="progress-bar" class="bg-emerald-500 h-2.5 rounded-full transition-all duration-300" style="width: 10%"></div>
+                </div>
+
+                <!-- カテゴリバッジ & 問題文 -->
+                <div class="mb-6">
+                    <span id="question-category" class="inline-block bg-slate-100 text-slate-600 text-xs font-semibold px-2.5 py-1 rounded-lg mb-2">
+                        カテゴリ
+                    </span>
+                    <h3 id="question-text" class="text-lg sm:text-xl font-bold text-slate-800 leading-snug">
+                        ここに問題文が表示されます
+                    </h3>
+                </div>
+
+                <!-- 選択肢ボタン -->
+                <div id="options-container" class="space-y-3">
+                    <!-- JSで動的にボタンを生成 -->
+                </div>
+
+                <!-- 解説エリア（回答後に表示） -->
+                <div id="explanation-box" class="hidden mt-6 p-4 rounded-xl border fade-in">
+                    <div class="flex items-center space-x-2 font-bold mb-1" id="result-title">
+                        <!-- 正解/不正解アイコンとテキスト -->
+                    </div>
+                    <p id="explanation-text" class="text-sm text-slate-700 leading-relaxed"></p>
+                    <div class="mt-4 flex justify-end">
+                        <button id="next-btn" onclick="nextQuestion()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-xl shadow transition flex items-center space-x-2">
+                            <span>次の問題へ</span>
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 結果発表画面 -->
+        <section id="screen-result" class="hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-amber-100 text-amber-500 text-3xl mb-4">
+                    <i class="fa-solid fa-award"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800 mb-1">クイズ終了！</h2>
+                <p id="result-rank-title" class="text-emerald-600 font-bold text-lg mb-4">称号: 駆け出しファーマー</p>
+
+                <div class="bg-slate-50 rounded-2xl p-6 max-w-sm mx-auto mb-6 border border-slate-100">
+                    <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider mb-1">あなたのスコア</p>
+                    <div class="text-4xl sm:text-5xl font-extrabold text-slate-800">
+                        <span id="final-score">0</span><span class="text-xl font-bold text-slate-500 ml-1">/ 100点</span>
+                    </div>
+                    <p id="correct-count-text" class="text-sm text-slate-600 mt-2">10問中 0問 正解</p>
+                </div>
+
+                <!-- 保存ステータス -->
+                <div id="save-status-box" class="mb-6 text-sm">
+                    <!-- JSで保存結果を表示 -->
+                </div>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-3">
+                    <button onclick="startQuiz()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-xl shadow transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-rotate-right"></i>
+                        <span>もう一度挑戦する</span>
+                    </button>
+                    <button onclick="showScreen('ranking')" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-6 rounded-xl shadow transition flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-trophy"></i>
+                        <span>ランキングを見る</span>
+                    </button>
+                    <button onclick="showScreen('home')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3 px-6 rounded-xl transition">
+                        ホームへ戻る
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. ランキング画面 -->
+        <section id="screen-ranking" class="hidden fade-in">
+            <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="bg-amber-100 text-amber-600 p-2.5 rounded-xl">
+                            <i class="fa-solid fa-crown text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">農業博士ランキング</h2>
+                            <p class="text-xs text-slate-500">リアルタイム更新（上位20名を表示）</p>
+                        </div>
+                    </div>
+                    <button onclick="showScreen('home')" class="self-start sm:self-auto bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> 戻る
+                    </button>
+                </div>
+
+                <!-- ランキングリスト -->
+                <div id="ranking-loading" class="text-center py-8 text-slate-400">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl mb-2"></i>
+                    <p class="text-sm">ランキングを読み込んでいます...</p>
+                </div>
+
+                <div id="ranking-list" class="space-y-2.5 hidden">
+                    <!-- JSでランキング項目を生成 -->
+                </div>
+
+                <div id="ranking-empty" class="hidden text-center py-8 text-slate-500">
+                    <p class="text-sm">まだスコアが登録されていません。最初の挑戦者になりましょう！</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. マイページ（ユーザー専用データ・編集削除機能） -->
+        <section id="screen-mypage" class="hidden fade-in space-y-6">
+            <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 p-6 sm:p-8">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-100">
+                    <div class="flex items-center space-x-2.5">
+                        <div class="bg-sky-100 text-sky-600 p-2.5 rounded-xl">
+                            <i class="fa-solid fa-user-gear text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">マイページ（学習履歴・農業メモ）</h2>
+                            <p class="text-xs text-slate-500">クラウドに保存されたあなた専用のデータ（再ログイン時も復元）</p>
+                        </div>
+                    </div>
+                    <button onclick="showScreen('home')" class="self-start sm:self-auto bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> 戻る
+                    </button>
+                </div>
+
+                <!-- 未ログイン時の案内 -->
+                <div id="mypage-guest-notice" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-5 text-center mb-6">
+                    <p class="text-sm text-amber-900 font-semibold mb-2">
+                        <i class="fa-solid fa-lock mr-1"></i>Googleログインすると、端末を変えてもデータが引き継がれます
+                    </p>
+                    <p class="text-xs text-amber-700 mb-4">
+                        現在はゲストセッションとして一時的にデータを表示しています。
+                    </p>
+                    <button onclick="handleGoogleLogin()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 font-bold text-xs px-5 py-2.5 rounded-xl shadow-sm inline-flex items-center space-x-2">
+                        <i class="fa-brands fa-google text-rose-500"></i>
+                        <span>Googleアカウントでログインする</span>
+                    </button>
+                </div>
+
+                <!-- 農業・家庭菜園メモ帳（新規作成・編集・削除） -->
+                <div class="mb-8">
+                    <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center">
+                        <i class="fa-solid fa-pen-to-square text-emerald-600 mr-2"></i>
+                        <span>実践！農業・家庭菜園メモ（課題解決ノート）</span>
+                    </h3>
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-4">
+                        <input type="hidden" id="memo-edit-id" value="">
+                        <div class="mb-3">
+                            <input type="text" id="memo-title-input" placeholder="タイトル（例：トマトの連作障害対策、苦土石灰の散布時期）" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div class="mb-3">
+                            <textarea id="memo-content-input" rows="2" placeholder="クイズで学んだことや、実際の栽培・買い物で役立てたいメモを記録..." class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:outline-none focus:border-emerald-500"></textarea>
+                        </div>
+                        <div class="flex justify-end space-x-2">
+                            <button id="memo-cancel-btn" onclick="resetMemoForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold px-4 py-2 rounded-lg transition">
+                                キャンセル
+                            </button>
+                            <button id="memo-save-btn" onclick="saveUserMemo()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-5 py-2 rounded-lg shadow-sm transition flex items-center space-x-1">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span id="memo-save-btn-text">メモを保存する</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 保存済みメモ一覧 -->
+                    <div id="user-memos-list" class="space-y-2.5">
+                        <!-- JSで動的に描画 -->
+                    </div>
+                </div>
+
+                <!-- 自分のクイズプレイ履歴（削除可能） -->
+                <div>
+                    <h3 class="font-bold text-base text-slate-800 mb-3 flex items-center">
+                        <i class="fa-solid fa-clock-rotate-left text-sky-600 mr-2"></i>
+                        <span>あなたのクイズ挑戦履歴</span>
+                    </h3>
+                    <div id="user-history-list" class="space-y-2.5">
+                        <!-- JSで動的に描画 -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- カスタム確認モーダル（confirmの代替） -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl fade-in">
+            <h4 class="font-bold text-lg text-slate-800 mb-2">データの削除確認</h4>
+            <p id="confirm-modal-text" class="text-sm text-slate-600 mb-6">このデータを削除してもよろしいですか？この操作は取り消せません。</p>
+            <div class="flex justify-end space-x-2">
+                <button onclick="closeConfirmModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold px-4 py-2 rounded-xl transition">
+                    キャンセル
+                </button>
+                <button id="confirm-modal-ok-btn" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold px-4 py-2 rounded-xl shadow transition">
+                    削除する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+        <p>&copy; 2026 農業クイズマスター (AgriQuiz) - Powered by Firebase & GitHub Pages</p>
+    </footer>
+
+    <!-- Firebase SDK & アプリケーションロジック -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            GoogleAuthProvider, 
+            signInWithPopup, 
+            signInAnonymously,
+            signInWithCustomToken,
+            signOut, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            addDoc, 
+            doc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot, 
+            serverTimestamp 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // ==========================================
+        // 1. Firebase 初期設定
+        // ==========================================
+        const userFirebaseConfig = {
+            apiKey: "AIzaSyBbPAOIcnVLrcY_Bo0lxepHmY6DukYgxJA",
+            authDomain: "kuisu-f4d0c.firebaseapp.com",
+            projectId: "kuisu-f4d0c",
+            storageBucket: "kuisu-f4d0c.firebasestorage.app",
+            messagingSenderId: "487967288171",
+            appId: "1:487967288171:web:6bf85fc970040405d1fa2e",
+            measurementId: "G-DKHFEGN3X4"
+        };
+
+        // 実行環境に応じた設定の読み込み（GitHub Pagesでは上記のuserFirebaseConfigを使用）
+        const firebaseConfig = typeof __firebase_config !== 'undefined' 
+            ? JSON.parse(__firebase_config) 
+            : userFirebaseConfig;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'kuisu-f4d0c';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        // アプリケーション状態
+        let currentUser = null;
+        let unsubscribeRanking = null;
+        let unsubscribeUserHistory = null;
+        let unsubscribeUserMemos = null;
+
+        // ==========================================
+        // 2. 農業クイズデータ（全10問）
+        // ==========================================
+        const quizData = [
+            {
+                category: "栽培・土壌の基礎",
+                question: "植物の生育に欠かせない「肥料の三要素」とは、窒素（N）、リン酸（P）とあと1つは何？",
+                options: ["カリウム（K）", "カルシウム（Ca）", "マグネシウム（Mg）", "鉄（Fe）"],
+                answer: 0,
+                explanation: "窒素は「葉肥（はごえ）」、リン酸は「花肥・実肥」、カリウムは「根肥（ねごえ）」と呼ばれ、植物の成長に最も重要な3大栄養素です。"
+            },
+            {
+                category: "野菜の豆知識",
+                question: "トマト、ナス、ピーマン、ジャガイモに共通する植物の「科」は何でしょう？",
+                options: ["ウリ科", "アブラナ科", "ナス科", "マメ科"],
+                answer: 2,
+                explanation: "これらはすべて「ナス科」の野菜です。同じ科の野菜を同じ場所で連続して育てると「連作障害」が起きやすくなるため注意が必要です。"
+            },
+            {
+                category: "土壌・肥料",
+                question: "畑の土が酸性に傾きすぎたとき、中和するためによく撒かれる資材はどれ？",
+                options: ["硫安（硫酸アンモニウム）", "苦土石灰（くどせっかい）", "ピートモス", "鹿沼土（かぬまつち）"],
+                answer: 1,
+                explanation: "日本の土壌は雨の影響で酸性に傾きやすいため、アルカリ性の苦土石灰などを混ぜて適切なpH（弱酸性〜中性）に調整します。"
+            },
+            {
+                category: "日本の農業・特産",
+                question: "日本の都道府県別「お米（水稲）」の収穫量が全国第1位（2020年代統計）の県はどこ？",
+                options: ["北海道", "新潟県", "秋田県", "山形県"],
+                answer: 1,
+                explanation: "新潟県と北海道は毎年トップ争いを繰り広げていますが、近年は新潟県が第1位、北海道が第2位となる年が多くなっています（品種別ではコシヒカリが不動の1位）。"
+            },
+            {
+                category: "植物の仕組み",
+                question: "エンドウやダイズなどの「マメ科植物」の根に共生し、空気中の窒素を固定して栄養にする細菌は？",
+                options: ["乳酸菌", "根粒菌（こんりゅうきん）", "納豆菌", "麹菌（こうじきん）"],
+                answer: 1,
+                explanation: "根粒菌はマメ科植物の根にコブ（根粒）を作り、空気中の窒素を植物が利用できるアンモニア態窒素に変換してくれます。"
+            },
+            {
+                category: "野菜の構造",
+                question: "私たちが普段食べている「ジャガイモ」は、植物のどの部分が肥大化したものでしょう？",
+                options: ["根（根っこ）", "茎（地下茎）", "葉", "果実"],
+                answer: 1,
+                explanation: "サツマイモは「根」が太ったものですが、ジャガイモは地下にある「茎（地下茎）」が養分を蓄えて太ったものです。"
+            },
+            {
+                category: "栽培技術",
+                question: "スイカやキュウリなどのウリ科野菜で、病気への抵抗力を高めるため別の植物の根に繋ぎ合わせる技術は？",
+                options: ["挿し木（さしき）", "取り木（とりき）", "接ぎ木（つぎき）", "株分け（かぶわけ）"],
+                answer: 2,
+                explanation: "病気に強いカボチャやユウガオなどを「台木」にし、スイカやキュウリの芽を繋ぐ「接ぎ木苗」は、連作障害や土壌病害を防ぐのに非常に有効です。"
+            },
+            {
+                category: "日本の農業・特産",
+                question: "「玉ねぎ」の生産量が全国1位（全国の約6割を占める）の都道府県はどこ？",
+                options: ["兵庫県（淡路島）", "佐賀県", "北海道", "愛知県"],
+                answer: 2,
+                explanation: "北海道（特に北見地方など）は全国の玉ねぎ生産量の約60%以上を占める圧倒的な大産地です。2位は佐賀県、3位は兵庫県です。"
+            },
+            {
+                category: "害虫・益虫",
+                question: "アブラムシを大量に食べてくれるため、農家にとって心強い「益虫（えきちゅう）」として知られる昆虫は？",
+                options: ["ナナホシテントウ", "ニジュウヤホシテントウ", "ヨトウムシ", "アオムシ"],
+                answer: 0,
+                explanation: "ナナホシテントウは幼虫・成虫ともにアブラムシを食べる益虫です。一方、星が28個ある「ニジュウヤホシテントウ」はジャガイモやナスの葉を食べる害虫です。"
+            },
+            {
+                category: "農業用語",
+                question: "収穫したての野菜や果物の鮮度を保つため、出荷前に冷蔵庫などで品温を下げる処理を何という？",
+                options: ["追熟（ついじゅく）", "予冷（よれい）", "湯通し（ブランチング）", "燻蒸（くんじょう）"],
+                answer: 1,
+                explanation: "収穫後の農作物は呼吸をして熱を出し鮮度が落ちるため、輸送前に素早く冷やす「予冷」を行うことで美味しさを保ったまま消費地へ届けます。"
+            }
+        ];
+
+        // クイズ進行用変数
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let isAnswered = false;
+
+        // ==========================================
+        // 3. 認証処理 (Googleログイン & 初期認証)
+        // ==========================================
+        async function initAuth() {
+            try {
+                // カスタムトークンが環境にある場合は優先使用、なければ匿名認証で初期セッション確立
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else if (!auth.currentUser) {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.warn("初期認証スキップまたはエラー:", error.message);
+            }
+        }
+
+        // 認証状態の監視
+        onAuthStateChanged(auth, (user) => {
+            currentUser = user;
+            updateAuthUI(user);
+            if (user) {
+                setupRealtimeRanking();
+                setupUserPrivateData(user.uid);
+            }
+        });
+
+        // 初期化実行
+        initAuth();
+
+        // Googleログインボタン処理
+        window.handleGoogleLogin = async () => {
+            try {
+                const result = await signInWithPopup(auth, googleProvider);
+                showToast(`ようこそ、${result.user.displayName}さん！`, "success");
+            } catch (error) {
+                console.error("Googleログインエラー:", error);
+                if (error.code === 'auth/unauthorized-domain') {
+                    showToast("FirebaseコンソールでGitHub Pagesのドメインを承認済みドメインに追加してください。", "error");
+                } else if (error.code === 'auth/popup-closed-by-user') {
+                    showToast("ログインがキャンセルされました。", "info");
+                } else {
+                    showToast(`ログインに失敗しました: ${error.message}`, "error");
+                }
+            }
+        };
+
+        // ログアウト処理
+        window.handleLogout = async () => {
+            try {
+                await signOut(auth);
+                // ログアウト後は匿名ユーザーとして再接続（閲覧用）
+                await signInAnonymously(auth);
+                showToast("ログアウトしました。", "info");
+            } catch (error) {
+                console.error("ログアウトエラー:", error);
+                showToast("ログアウトに失敗しました。", "error");
+            }
+        };
+
+        // ヘッダーとステータス表示の更新
+        function updateAuthUI(user) {
+            const loginBtn = document.getElementById('login-btn');
+            const logoutBtn = document.getElementById('logout-btn');
+            const userProfile = document.getElementById('user-profile');
+            const userName = document.getElementById('user-name');
+            const userAvatar = document.getElementById('user-avatar');
+            const authStatusText = document.getElementById('auth-status-text');
+            const mypageGuestNotice = document.getElementById('mypage-guest-notice');
+
+            if (user && !user.isAnonymous) {
+                // Googleログイン済み
+                loginBtn.classList.add('hidden');
+                logoutBtn.classList.remove('hidden');
+                userProfile.classList.remove('hidden');
+                userProfile.classList.add('flex');
+                if (mypageGuestNotice) mypageGuestNotice.classList.add('hidden');
+
+                userName.textContent = user.displayName || "農業ファン";
+                if (user.photoURL) {
+                    userAvatar.src = user.photoURL;
+                }
+                authStatusText.innerHTML = `<span class="text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>Googleログイン中</span> (ID: ${user.uid})`;
+            } else {
+                // 未ログイン（または匿名ゲスト）
+                loginBtn.classList.remove('hidden');
+                logoutBtn.classList.add('hidden');
+                userProfile.classList.add('hidden');
+                userProfile.classList.remove('flex');
+                if (mypageGuestNotice) mypageGuestNotice.classList.remove('hidden');
+
+                const uidText = user ? `ゲストID: ${user.uid}` : "未認証";
+                authStatusText.innerHTML = `<span><i class="fa-solid fa-user-clock mr-1"></i>ゲストモード（ログインするとスコアをランキングに保存できます）</span><br class="sm:hidden"> <span class="text-[11px]">${uidText}</span>`;
+            }
+        }
+
+        // ==========================================
+        // 4. 画面遷移・UI制御
+        // ==========================================
+        window.showScreen = (screenName) => {
+            const screens = ['home', 'quiz', 'result', 'ranking', 'mypage'];
+            screens.forEach(s => {
+                const el = document.getElementById(`screen-${s}`);
+                if (s === screenName) {
+                    el.classList.remove('hidden');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+
+        // カスタム確認モーダル制御
+        let pendingDeleteAction = null;
+        function openConfirmModal(message, onConfirm) {
+            document.getElementById('confirm-modal-text').textContent = message;
+            pendingDeleteAction = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        window.closeConfirmModal = () => {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            pendingDeleteAction = null;
+        };
+        document.getElementById('confirm-modal-ok-btn').onclick = async () => {
+            if (pendingDeleteAction) {
+                await pendingDeleteAction();
+            }
+            closeConfirmModal();
+        };
+
+        function showToast(message, type = "info") {
+            const toast = document.getElementById('toast-message');
+            const toastText = document.getElementById('toast-text');
+            const toastIcon = document.getElementById('toast-icon');
+
+            toastText.textContent = message;
+            toastIcon.className = "fa-solid ";
+            if (type === "success") {
+                toastIcon.className += "fa-circle-check text-emerald-400";
+            } else if (type === "error") {
+                toastIcon.className += "fa-triangle-exclamation text-rose-400";
+            } else {
+                toastIcon.className += "fa-circle-info text-sky-400";
+            }
+
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4500);
+        }
+
+        // ==========================================
+        // 5. クイズ進行ロジック
+        // ==========================================
+        window.startQuiz = () => {
+            // 問題をシャッフルしてセット
+            currentQuestions = [...quizData].sort(() => Math.random() - 0.5);
+            currentQuestionIndex = 0;
+            score = 0;
+            correctCount = 0;
+            isAnswered = false;
+
+            showScreen('quiz');
+            renderQuestion();
+        };
+
+        function renderQuestion() {
+            isAnswered = false;
+            const q = currentQuestions[currentQuestionIndex];
+            const total = currentQuestions.length;
+
+            // ヘッダー情報更新
+            document.getElementById('question-counter').textContent = `第 ${currentQuestionIndex + 1} 問 / 全 ${total} 問`;
+            document.getElementById('current-score-badge').textContent = `現在のスコア: ${score}点`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / total) * 100}%`;
+
+            // 問題文・カテゴリ
+            document.getElementById('question-category').textContent = q.category;
+            document.getElementById('question-text').textContent = q.question;
+
+            // 解説ボックスを隠す
+            const expBox = document.getElementById('explanation-box');
+            expBox.classList.add('hidden');
+
+            // 選択肢ボタン生成
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            const labels = ['A', 'B', 'C', 'D'];
+            q.options.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-4 rounded-xl border-2 border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/50 transition flex items-center space-x-3 font-medium text-slate-700";
+                btn.innerHTML = `
+                    <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 font-bold flex items-center justify-center shrink-0">${labels[idx]}</span>
+                    <span>${optText}</span>
+                `;
+                btn.onclick = () => selectAnswer(idx, btn);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function selectAnswer(selectedIndex, selectedBtn) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const q = currentQuestions[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.answer;
+            const buttons = document.getElementById('options-container').children;
+
+            // 全ボタンのスタイル更新
+            for (let i = 0; i < buttons.length; i++) {
+                const btn = buttons[i];
+                btn.disabled = true;
+                btn.classList.remove('hover:border-emerald-500', 'hover:bg-emerald-50/50');
+
+                if (i === q.answer) {
+                    // 正解の選択肢
+                    btn.classList.remove('border-slate-200');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                    btn.querySelector('span:first-child').classList.add('bg-emerald-500', 'text-white');
+                } else if (i === selectedIndex && !isCorrect) {
+                    // 間違えて選んだ選択肢
+                    btn.classList.remove('border-slate-200');
+                    btn.classList.add('border-rose-400', 'bg-rose-50', 'text-rose-900');
+                    btn.querySelector('span:first-child').classList.add('bg-rose-500', 'text-white');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            }
+
+            // スコア加算（1問10点）
+            if (isCorrect) {
+                score += 10;
+                correctCount++;
+                document.getElementById('current-score-badge').textContent = `現在のスコア: ${score}点`;
+            }
+
+            // 解説ボックスの表示
+            const expBox = document.getElementById('explanation-box');
+            const resultTitle = document.getElementById('result-title');
+            expBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'bg-rose-50', 'border-rose-200');
+
+            if (isCorrect) {
+                expBox.classList.add('bg-emerald-50', 'border-emerald-200');
+                resultTitle.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i><span class="text-emerald-800">正解！素晴らしい！</span>`;
+            } else {
+                expBox.classList.add('bg-rose-50', 'border-rose-200');
+                resultTitle.innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-600 text-lg"></i><span class="text-rose-800">残念！不正解...</span>`;
+            }
+
+            document.getElementById('explanation-text').textContent = q.explanation;
+
+            // 最後の問題ならボタンのテキストを変更
+            const nextBtn = document.getElementById('next-btn');
+            if (currentQuestionIndex === currentQuestions.length - 1) {
+                nextBtn.innerHTML = `<span>結果を見る</span><i class="fa-solid fa-flag-checkered"></i>`;
+            } else {
+                nextBtn.innerHTML = `<span>次の問題へ</span><i class="fa-solid fa-arrow-right"></i>`;
+            }
+        }
+
+        window.nextQuestion = () => {
+            if (currentQuestionIndex < currentQuestions.length - 1) {
+                currentQuestionIndex++;
+                renderQuestion();
+            } else {
+                finishQuiz();
+            }
+        };
+
+        async function finishQuiz() {
+            showScreen('result');
+
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('correct-count-text').textContent = `${currentQuestions.length}問中 ${correctCount}問 正解`;
+
+            // 称号の判定
+            let rankTitle = "見習い家庭菜園家";
+            if (score === 100) rankTitle = "伝説の農業マスター（満点！）";
+            else if (score >= 80) rankTitle = "熟練の農業博士";
+            else if (score >= 60) rankTitle = "一人前の若手ファーマー";
+            else if (score >= 40) rankTitle = "農業に興味津々なチャレンジャー";
+
+            document.getElementById('result-rank-title').textContent = `称号: ${rankTitle}`;
+
+            // Firestoreへのスコア保存処理
+            const saveBox = document.getElementById('save-status-box');
+            if (currentUser && !currentUser.isAnonymous) {
+                saveBox.innerHTML = `<span class="text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i>ランキングとマイページにスコアを保存中...</span>`;
+                await saveScoreToFirestore(score, correctCount, rankTitle);
+            } else {
+                saveBox.innerHTML = `
+                    <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 max-w-md mx-auto">
+                        <p class="text-amber-800 text-xs sm:text-sm mb-2">
+                            <i class="fa-solid fa-circle-info mr-1"></i>現在ゲストプレイ中のため、クラウドには永続保存されていません。
+                        </p>
+                        <button onclick="loginAndSaveScore()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-semibold text-xs px-4 py-2 rounded-lg shadow-sm inline-flex items-center space-x-1.5">
+                            <i class="fa-brands fa-google text-rose-500"></i>
+                            <span>Googleでログインして今回のスコアを記録する</span>
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // 結果画面からのログイン＆保存
+        window.loginAndSaveScore = async () => {
+            try {
+                const result = await signInWithPopup(auth, googleProvider);
+                if (result.user) {
+                    const rankText = document.getElementById('result-rank-title').textContent.replace('称号: ', '');
+                    await saveScoreToFirestore(score, correctCount, rankText);
+                }
+            } catch (error) {
+                showToast("ログインがキャンセルされたか、エラーが発生しました。", "error");
+            }
+        };
+
+        // ==========================================
+        // 6. Firestore データベース連携
+        // ==========================================
+        async function saveScoreToFirestore(finalScore, correctNum, rankTitle = "農業チャレンジャー") {
+            if (!currentUser) return;
+            const saveBox = document.getElementById('save-status-box');
+
+            try {
+                // 1. 公開ランキング用コレクションへ保存
+                const scoresColRef = collection(db, 'artifacts', appId, 'public', 'data', 'agri_quiz_scores');
+                await addDoc(scoresColRef, {
+                    uid: currentUser.uid,
+                    displayName: currentUser.displayName || "名無しのファーマー",
+                    photoURL: currentUser.photoURL || "",
+                    score: finalScore,
+                    correctCount: correctNum,
+                    createdAt: serverTimestamp()
+                });
+
+                // 2. ユーザー専用履歴コレクションへ保存（必須要件2・3対応）
+                const userHistoryColRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'quiz_history');
+                await addDoc(userHistoryColRef, {
+                    score: finalScore,
+                    correctCount: correctNum,
+                    rankTitle: rankTitle,
+                    createdAt: serverTimestamp()
+                });
+
+                saveBox.innerHTML = `<span class="text-emerald-600 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>ランキングとマイページにスコアを記録しました！</span>`;
+                showToast("スコアをクラウドに保存しました！", "success");
+            } catch (error) {
+                console.error("Firestore保存エラー:", error);
+                saveBox.innerHTML = `<span class="text-rose-600 text-xs">スコアの保存に失敗しました（Firestoreのセキュリティルール等をご確認ください）。</span>`;
+            }
+        }
+
+        // ユーザー専用データ（履歴・メモ）のリアルタイム購読
+        function setupUserPrivateData(uid) {
+            if (!uid) return;
+            if (unsubscribeUserHistory) unsubscribeUserHistory();
+            if (unsubscribeUserMemos) unsubscribeUserMemos();
+
+            // A. クイズ挑戦履歴の購読
+            const historyColRef = collection(db, 'artifacts', appId, 'users', uid, 'quiz_history');
+            unsubscribeUserHistory = onSnapshot(historyColRef, (snapshot) => {
+                const listEl = document.getElementById('user-history-list');
+                if (snapshot.empty) {
+                    listEl.innerHTML = `<p class="text-xs text-slate-400 bg-slate-50 p-4 rounded-xl text-center">まだ挑戦履歴がありません。クイズをプレイするとここに記録されます。</p>`;
+                    return;
+                }
+
+                const items = [];
+                snapshot.forEach(docSnap => items.push({ id: docSnap.id, ...docSnap.data() }));
+                // 新しい順に並び替え（メモリ内ソート）
+                items.sort((a, b) => {
+                    const tA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+                    const tB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+                    return tB - tA;
+                });
+
+                listEl.innerHTML = '';
+                items.forEach(item => {
+                    const dateStr = item.createdAt?.toDate ? item.createdAt.toDate().toLocaleString('ja-JP') : '保存直後';
+                    const div = document.createElement('div');
+                    div.className = "flex items-center justify-between bg-white border border-slate-200 p-3.5 rounded-xl shadow-2xs";
+                    div.innerHTML = `
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="font-bold text-emerald-700 text-base">${item.score}点</span>
+                                <span class="text-xs bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-md font-medium">${escapeHtml(item.rankTitle || '農業ファン')}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-0.5">正解数: ${item.correctCount}/10問 ・ ${dateStr}</p>
+                        </div>
+                        <button onclick="deleteHistoryItem('${item.id}')" class="text-slate-400 hover:text-rose-500 p-2 rounded-lg transition" title="履歴を削除">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    `;
+                    listEl.appendChild(div);
+                });
+            }, (error) => {
+                console.error("履歴取得エラー:", error);
+            });
+
+            // B. 農業・家庭菜園メモの購読
+            const memosColRef = collection(db, 'artifacts', appId, 'users', uid, 'agri_memos');
+            unsubscribeUserMemos = onSnapshot(memosColRef, (snapshot) => {
+                const listEl = document.getElementById('user-memos-list');
+                if (snapshot.empty) {
+                    listEl.innerHTML = `<p class="text-xs text-slate-400 bg-slate-50 p-4 rounded-xl text-center">まだメモがありません。上のフォームから農業の学びや実践メモを追加できます。</p>`;
+                    return;
+                }
+
+                const memos = [];
+                snapshot.forEach(docSnap => memos.push({ id: docSnap.id, ...docSnap.data() }));
+                memos.sort((a, b) => {
+                    const tA = a.updatedAt?.toMillis ? a.updatedAt.toMillis() : (a.createdAt?.toMillis ? a.createdAt.toMillis() : 0);
+                    const tB = b.updatedAt?.toMillis ? b.updatedAt.toMillis() : (b.createdAt?.toMillis ? b.createdAt.toMillis() : 0);
+                    return tB - tA;
+                });
+
+                listEl.innerHTML = '';
+                memos.forEach(memo => {
+                    const div = document.createElement('div');
+                    div.className = "bg-white border border-slate-200 p-4 rounded-xl shadow-2xs";
+                    div.innerHTML = `
+                        <div class="flex justify-between items-start gap-2">
+                            <h4 class="font-bold text-sm text-slate-800">${escapeHtml(memo.title)}</h4>
+                            <div class="flex items-center space-x-1 shrink-0">
+                                <button onclick="editUserMemo('${memo.id}', '${escapeJsString(memo.title)}', '${escapeJsString(memo.content)}')" class="text-slate-400 hover:text-sky-600 p-1.5 rounded-lg transition" title="編集">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button onclick="deleteUserMemo('${memo.id}')" class="text-slate-400 hover:text-rose-500 p-1.5 rounded-lg transition" title="削除">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-600 mt-1.5 whitespace-pre-wrap leading-relaxed">${escapeHtml(memo.content)}</p>
+                    `;
+                    listEl.appendChild(div);
+                });
+            }, (error) => {
+                console.error("メモ取得エラー:", error);
+            });
+        }
+
+        // メモの新規保存・更新処理
+        window.saveUserMemo = async () => {
+            if (!currentUser) return;
+            const editId = document.getElementById('memo-edit-id').value;
+            const title = document.getElementById('memo-title-input').value.trim();
+            const content = document.getElementById('memo-content-input').value.trim();
+
+            if (!title || !content) {
+                showToast("タイトルとメモ内容の両方を入力してください。", "error");
+                return;
+            }
+
+            try {
+                const memosColRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'agri_memos');
+                if (editId) {
+                    // 既存メモの更新
+                    const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'agri_memos', editId);
+                    await updateDoc(docRef, {
+                        title,
+                        content,
+                        updatedAt: serverTimestamp()
+                    });
+                    showToast("メモを更新しました！", "success");
+                } else {
+                    // 新規メモの作成
+                    await addDoc(memosColRef, {
+                        title,
+                        content,
+                        createdAt: serverTimestamp(),
+                        updatedAt: serverTimestamp()
+                    });
+                    showToast("新しいメモを保存しました！", "success");
+                }
+                resetMemoForm();
+            } catch (error) {
+                console.error("メモ保存エラー:", error);
+                showToast("メモの保存に失敗しました。", "error");
+            }
+        };
+
+        window.editUserMemo = (id, title, content) => {
+            document.getElementById('memo-edit-id').value = id;
+            document.getElementById('memo-title-input').value = title;
+            document.getElementById('memo-content-input').value = content;
+            document.getElementById('memo-save-btn-text').textContent = "変更を更新する";
+            document.getElementById('memo-cancel-btn').classList.remove('hidden');
+            document.getElementById('memo-title-input').focus();
+        };
+
+        window.resetMemoForm = () => {
+            document.getElementById('memo-edit-id').value = "";
+            document.getElementById('memo-title-input').value = "";
+            document.getElementById('memo-content-input').value = "";
+            document.getElementById('memo-save-btn-text').textContent = "メモを保存する";
+            document.getElementById('memo-cancel-btn').classList.add('hidden');
+        };
+
+        window.deleteUserMemo = (id) => {
+            openConfirmModal("この農業メモを削除してもよろしいですか？", async () => {
+                if (!currentUser) return;
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'agri_memos', id);
+                    await deleteDoc(docRef);
+                    showToast("メモを削除しました。", "info");
+                } catch (error) {
+                    showToast("削除に失敗しました。", "error");
+                }
+            });
+        };
+
+        window.deleteHistoryItem = (id) => {
+            openConfirmModal("このクイズ挑戦履歴を削除してもよろしいですか？", async () => {
+                if (!currentUser) return;
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'quiz_history', id);
+                    await deleteDoc(docRef);
+                    showToast("履歴を削除しました。", "info");
+                } catch (error) {
+                    showToast("削除に失敗しました。", "error");
+                }
+            });
+        };
+
+        // リアルタイムランキング購読
+        function setupRealtimeRanking() {
+            if (!currentUser) return;
+            if (unsubscribeRanking) unsubscribeRanking();
+
+            const scoresColRef = collection(db, 'artifacts', appId, 'public', 'data', 'agri_quiz_scores');
+
+            // クエリにorderByやlimitを使わず全件取得し、メモリ上でソート
+            unsubscribeRanking = onSnapshot(scoresColRef, (snapshot) => {
+                const loadingEl = document.getElementById('ranking-loading');
+                const listEl = document.getElementById('ranking-list');
+                const emptyEl = document.getElementById('ranking-empty');
+
+                loadingEl.classList.add('hidden');
+
+                if (snapshot.empty) {
+                    listEl.classList.add('hidden');
+                    emptyEl.classList.remove('hidden');
+                    return;
+                }
+
+                // データを配列化してスコア降順・日時昇順でソート
+                const records = [];
+                snapshot.forEach(doc => {
+                    records.push({ id: doc.id, ...doc.data() });
+                });
+
+                records.sort((a, b) => {
+                    if (b.score !== a.score) return b.score - a.score;
+                    const timeA = a.createdAt?.toMillis ? a.createdAt.toMillis() : 0;
+                    const timeB = b.createdAt?.toMillis ? b.createdAt.toMillis() : 0;
+                    return timeA - timeB;
+                });
+
+                // 上位20件を表示
+                const topRecords = records.slice(0, 20);
+                listEl.innerHTML = '';
+                emptyEl.classList.add('hidden');
+                listEl.classList.remove('hidden');
+
+                topRecords.forEach((item, index) => {
+                    const rank = index + 1;
+                    let badgeHtml = `<span class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold text-sm flex items-center justify-center">${rank}</span>`;
+                    
+                    if (rank === 1) {
+                        badgeHtml = `<span class="w-8 h-8 rounded-full bg-amber-400 text-white font-bold text-sm flex items-center justify-center shadow-sm"><i class="fa-solid fa-crown"></i></span>`;
+                    } else if (rank === 2) {
+                        badgeHtml = `<span class="w-8 h-8 rounded-full bg-slate-300 text-slate-800 font-bold text-sm flex items-center justify-center">2</span>`;
+                    } else if (rank === 3) {
+                        badgeHtml = `<span class="w-8 h-8 rounded-full bg-amber-600 text-white font-bold text-sm flex items-center justify-center">3</span>`;
+                    }
+
+                    const isMe = currentUser && item.uid === currentUser.uid;
+                    const rowBg = isMe ? "bg-emerald-50/80 border-emerald-300" : "bg-white border-slate-100";
+                    const avatarUrl = item.photoURL || "https://placehold.co/40x40/10b981/ffffff?text=F";
+
+                    const row = document.createElement('div');
+                    row.className = `flex items-center justify-between p-3.5 rounded-xl border ${rowBg} shadow-sm`;
+                    row.innerHTML = `
+                        <div class="flex items-center space-x-3 min-w-0">
+                            ${badgeHtml}
+                            <img src="${avatarUrl}" onerror="this.src='https://placehold.co/40x40/10b981/ffffff?text=F'" alt="Avatar" class="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0">
+                            <div class="truncate">
+                                <p class="font-bold text-sm text-slate-800 truncate">
+                                    ${escapeHtml(item.displayName)}
+                                    ${isMe ? '<span class="ml-1.5 text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full">あなた</span>' : ''}
+                                </p>
+                                <p class="text-xs text-slate-400">正解数: ${item.correctCount || 0} / 10問</p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0 ml-2">
+                            <span class="text-lg font-extrabold text-emerald-700">${item.score}</span>
+                            <span class="text-xs text-slate-500 font-semibold">点</span>
+                        </div>
+                    `;
+                    listEl.appendChild(row);
+                });
+
+            }, (error) => {
+                console.error("ランキング取得エラー:", error);
+                document.getElementById('ranking-loading').innerHTML = `<p class="text-xs text-rose-500">ランキングの読み込みに失敗しました。</p>`;
+            });
+        }
+
+        // XSS対策用エスケープ関数
+        function escapeHtml(str) {
+            if (!str) return "";
+            return str.replace(/[&<>"']/g, function(m) {
+                return {
+                    '&': '&amp;',
+                    '<': '&lt;',
+                    '>': '&gt;',
+                    '"': '&quot;',
+                    "'": '&#39;'
+                }[m];
+            });
+        }
+
+        function escapeJsString(str) {
+            if (!str) return "";
+            return str.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n').replace(/\r/g, '');
+        }
+    </script>
+</body>
+</html>
